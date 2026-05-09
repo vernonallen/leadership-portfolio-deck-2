@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Portfolio Timeline — Phase View v4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B1E3B; --panel: #14294B; --panel-2: #0F2547;
+      --border: #1F3A66; --grid: #1A3257;
+      --text-1: #F1F5F9; --text-2: #CBD5E1; --text-3: #94A3B8; --text-4: #64748B;
+      --c-green: #34D399; --c-amber: #F59E0B; --c-red: #EF4444; --c-gray: #9CA3AF;
+      --today: #FACC15;
+      --swimlane-bg: rgba(255, 255, 255, 0.025);
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0f1a; font-family: var(--font-body); color: var(--text-1);
+            padding: 32px; display: flex; justify-content: center; }
+    .page { width: 1000px; height: 750px; background: var(--bg);
+             position: relative; overflow: hidden; padding: 8px;
+             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+
+    .topbar { height: 28px; background: var(--panel); border: 1px solid var(--border);
+               display: flex; align-items: center; padding: 0 14px; gap: 16px; }
+    .topbar .title { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; color: var(--text-1); }
+    .topbar .meta { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+    .topbar .legend { display: flex; gap: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); }
+    .topbar .legend-item { display: flex; align-items: center; gap: 5px; }
+    .topbar .legend-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+    .topbar .legend-swatch[data-rag="green"] { background: var(--c-green); }
+    .topbar .legend-swatch[data-rag="amber"] { background: var(--c-amber); }
+    .topbar .legend-swatch[data-rag="red"]   { background: var(--c-red); }
+    .topbar .legend-swatch[data-rag="gray"]  { background: var(--c-gray); }
+    .topbar .legend-hash {
+      width: 14px; height: 10px; background: var(--c-amber);
+      background-image: repeating-linear-gradient(
+        -45deg, transparent 0, transparent 2px,
+        rgba(11, 30, 59, 0.55) 2px, rgba(11, 30, 59, 0.55) 4px);
+      border-radius: 2px; display: inline-block;
+    }
+    .topbar .legend-tick {
+      width: 12px; height: 10px; position: relative;
+      background: var(--c-amber); border-radius: 2px; display: inline-block;
+    }
+    .topbar .legend-tick::after {
+      content: ''; position: absolute; top: 1px; bottom: 1px; left: 5px;
+      width: 2px; background: var(--bg);
+    }
+
+    .subheader { height: 22px; margin-top: 4px; padding: 0 14px;
+                   display: flex; align-items: center;
+                   font-family: var(--font-mono); font-size: 10.5px;
+                   color: var(--text-3); letter-spacing: 0.3px; }
+    .subheader .stat { margin-right: 18px; }
+    .subheader .stat strong { color: var(--text-1); font-weight: 600; }
+
+    .chart { position: relative; margin-top: 8px; height: 504px;
+              background: var(--panel-2); border: 1px solid var(--border); }
+
+    /* SWIMLANES — subtle alternating row backgrounds spanning the full chart width */
+    .swimlane {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 26px;
+      background: var(--swimlane-bg);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .time-axis { position: absolute; top: 0; left: 0; right: 0; height: 30px;
+                  border-bottom: 1px solid var(--border); z-index: 1; }
+    .time-axis .axis-label { position: absolute; left: 12px; top: 8px;
+                              font-family: var(--font-mono); font-size: 10px;
+                              color: var(--text-4); letter-spacing: 0.5px; }
+    .q-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+    .q-tick span { position: absolute; top: 9px; left: 6px;
+                    font-family: var(--font-mono); font-size: 10px;
+                    color: var(--text-3); white-space: nowrap; }
+    .year-sep { position: absolute; top: 0; bottom: 0; width: 1px;
+                 background: var(--border); z-index: 1; }
+
+    .phase-header { position: absolute; left: 0; right: 0; height: 22px;
+                     padding: 0 14px; display: flex; align-items: center; gap: 12px;
+                     background: var(--panel);
+                     border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+                     z-index: 1; }
+    .phase-name { font-weight: 700; font-size: 11px; letter-spacing: 1.2px; color: var(--text-1); }
+    .phase-count { font-family: var(--font-mono); font-size: 10px; color: var(--text-4); }
+
+    .row-label { position: absolute; left: 14px; width: 216px;
+                  height: 14px; font-size: 12px; font-weight: 500; color: var(--text-1);
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+    .row-dates { position: absolute; left: 14px; width: 216px;
+                  height: 11px; font-family: var(--font-mono); font-size: 9.5px;
+                  color: var(--text-4); white-space: nowrap; z-index: 2; }
+
+    .bar-wrap { position: absolute; height: 18px; border-radius: 9px;
+                 overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); z-index: 2; }
+    .bar-wrap[data-rag="green"] { background-color: var(--c-green); }
+    .bar-wrap[data-rag="amber"] { background-color: var(--c-amber); }
+    .bar-wrap[data-rag="red"]   { background-color: var(--c-red); }
+    .bar-wrap[data-rag="gray"]  { background-color: var(--c-gray); }
+
+    .bar-hash { position: absolute; top: 0; bottom: 0;
+                 background-image: repeating-linear-gradient(
+                   -45deg, transparent 0, transparent 4px,
+                   rgba(11, 30, 59, 0.55) 4px, rgba(11, 30, 59, 0.55) 8px); }
+
+    .tick { position: absolute; top: 2px; bottom: 2px; width: 2px;
+             background: var(--bg); border-radius: 1px; }
+
+    .bar-label { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+                  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+                  color: rgba(11, 30, 59, 0.85); letter-spacing: 0.3px;
+                  z-index: 1; white-space: nowrap; }
+    .bar-label-outside { position: absolute; font-family: var(--font-mono); font-size: 10px;
+                          color: var(--text-3); white-space: nowrap; z-index: 2; }
+
+    .today-line { position: absolute; top: 0; bottom: 0; width: 2px;
+                   background: var(--today); z-index: 3; pointer-events: none; }
+    .today-line::before { content: 'TODAY'; position: absolute; top: 4px; left: 4px;
+                            font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+                            letter-spacing: 1px; color: var(--today); background: var(--bg);
+                            padding: 1px 4px; border-radius: 2px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<!--
+  PORTFOLIO TIMELINE v4 — adds swimlanes for visual eye tracking
+
+  Visual layers (z-index, lowest to highest):
+    z=0: swimlanes (subtle alternating row backgrounds, full width)
+    z=1: time-axis, year separators, phase headers
+    z=2: row labels, row dates, bar wraps, bar labels
+    z=3: today line (above everything)
+
+  Skill responsibilities (Python) — emit a .swimlane div for every other project
+  row within each phase, sized BAR_ROW_H tall, full chart width.
+-->
+  <div class="page">
+    <div class="topbar">
+      <div class="title">PORTFOLIO TIMELINE — PHASE VIEW</div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" data-rag="green"></span>green</div>
+        <div class="legend-item"><span class="legend-swatch" data-rag="amber"></span>amber</div>
+        <div class="legend-item"><span class="legend-swatch" data-rag="red"></span>red</div>
+        <div class="legend-item"><span class="legend-swatch" data-rag="gray"></span>gray</div>
+        <div class="legend-item"><span class="legend-hash"></span>drift from original</div>
+        <div class="legend-item"><span class="legend-tick"></span>rebaseline</div>
+      </div>
+      <div class="meta">As of May 4, 2026</div>
+    </div>
+    <div class="subheader">
+      <span class="stat"><strong>13</strong> active projects</span>
+      <span class="stat"><strong>2</strong> red · <strong>5</strong> amber · <strong>5</strong> green · <strong>1</strong> uncommitted</span>
+      <span class="stat" style="margin-left: auto;">color: current execution  ·  hash + ticks: drift from original commitment</span>
+    </div>
+    <div class="chart">
+      <div class="swimlane" style="top: 52px;"></div><div class="swimlane" style="top: 110px;"></div><div class="swimlane" style="top: 162px;"></div><div class="swimlane" style="top: 214px;"></div><div class="swimlane" style="top: 266px;"></div><div class="swimlane" style="top: 318px;"></div><div class="swimlane" style="top: 376px;"></div><div class="swimlane" style="top: 460px;"></div>
+      <div class="time-axis">
+        <div class="axis-label">TIMELINE</div>
+        <div class="q-tick" style="left: 240.0px;"><span>Q2 '24</span></div><div class="q-tick" style="left: 315.2px;"><span>Q3 '24</span></div><div class="q-tick" style="left: 391.3px;"><span>Q4 '24</span></div><div class="q-tick" style="left: 467.3px;"><span>Q1 '25</span></div><div class="q-tick" style="left: 541.8px;"><span>Q2 '25</span></div><div class="q-tick" style="left: 617.0px;"><span>Q3 '25</span></div><div class="q-tick" style="left: 693.0px;"><span>Q4 '25</span></div><div class="q-tick" style="left: 769.1px;"><span>Q1 '26</span></div><div class="q-tick" style="left: 843.5px;"><span>Q2 '26</span></div><div class="q-tick" style="left: 918.7px;"><span>Q3 '26</span></div>
+      </div>
+      <div class="year-sep" style="left: 467.3px;"></div><div class="year-sep" style="left: 769.1px;"></div>
+      <div class="phase-header" style="top: 30px;"><span class="phase-name">IDEA</span><span class="phase-count">1 project</span></div><div class="row-label" style="top: 52px;">Sapphire Tower Renovation</div><div class="row-dates" style="top: 65px;">2/16/26 → ongoing</div><div class="bar-wrap" data-rag="gray" style="left: 807.1px; top: 56px; width: 63.7px;"></div><span class="bar-label-outside" style="left: 876.8px; top: 57px;">77d in idea</span><div class="phase-header" style="top: 88px;"><span class="phase-name">PROOF OF CONCEPT</span><span class="phase-count">9 projects</span></div><div class="row-label" style="top: 110px;">Loyalty Program 2.0</div><div class="row-dates" style="top: 123px;">9/1/25 → 5/29/26  ·  rb 3</div><div class="bar-wrap" data-rag="red" style="left: 668.2px; top: 114px; width: 223.2px;"><div class="bar-hash" style="left: 62.0px; width: 161.2px;"><span class="tick" style="left: 40.3px;"></span><span class="tick" style="left: 80.6px;"></span><span class="tick" style="left: 120.9px;"></span></div><span class="bar-label">Δ +75d</span></div><div class="row-label" style="top: 136px;">Sportsbook Platform Migration</div><div class="row-dates" style="top: 149px;">11/15/25 → 5/16/26  ·  rb 2</div><div class="bar-wrap" data-rag="red" style="left: 730.2px; top: 140px; width: 150.5px;"><div class="bar-hash" style="left: 50.4px; width: 100.0px;"><span class="tick" style="left: 33.3px;"></span><span class="tick" style="left: 66.7px;"></span></div><span class="bar-label">Δ +45d</span></div><div class="row-label" style="top: 162px;">Convention Wifi Refresh</div><div class="row-dates" style="top: 175px;">1/15/26 → 4/18/26</div><div class="bar-wrap" data-rag="green" style="left: 780.7px; top: 166px; width: 76.9px;"><span class="bar-label">Δ -2d</span></div><div class="row-label" style="top: 188px;">Pool Cabana Expansion</div><div class="row-dates" style="top: 201px;">2/1/26 → 6/1/26</div><div class="bar-wrap" data-rag="green" style="left: 794.7px; top: 192px; width: 99.2px;"><span class="bar-label">4mo</span></div><div class="row-label" style="top: 214px;">AML KYC Automation</div><div class="row-dates" style="top: 227px;">2/15/26 → 5/8/26  ·  rb 1</div><div class="bar-wrap" data-rag="amber" style="left: 806.3px; top: 218px; width: 67.8px;"><div class="bar-hash" style="left: 48.8px; width: 19.0px;"><span class="tick" style="left: 9.5px;"></span></div><span class="bar-label">Δ +7d</span></div><div class="row-label" style="top: 240px;">Asia VIP Charter Service</div><div class="row-dates" style="top: 253px;">3/1/26 → 7/22/26  ·  rb 1</div><div class="bar-wrap" data-rag="green" style="left: 817.9px; top: 244px; width: 118.2px;"><div class="bar-hash" style="left: 76.1px; width: 42.2px;"><span class="tick" style="left: 21.1px;"></span></div><span class="bar-label">4mo</span></div><div class="row-label" style="top: 266px;">Mobile Check-in PWA</div><div class="row-dates" style="top: 279px;">3/1/26 → 5/27/26  ·  rb 1</div><div class="bar-wrap" data-rag="amber" style="left: 817.9px; top: 270px; width: 71.9px;"><div class="bar-hash" style="left: 37.2px; width: 34.7px;"><span class="tick" style="left: 17.4px;"></span></div><span class="bar-label">Δ +12d</span></div><div class="row-label" style="top: 292px;">High-Limit Slot Reconfig</div><div class="row-dates" style="top: 305px;">4/1/26 → 5/29/26  ·  rb 1</div><div class="bar-wrap" data-rag="amber" style="left: 843.5px; top: 296px; width: 48.0px;"><div class="bar-hash" style="left: 11.6px; width: 36.4px;"><span class="tick" style="left: 18.2px;"></span></div></div><span class="bar-label-outside" style="left: 897.5px; top: 297px;">Δ +14d</span><div class="row-label" style="top: 318px;">F&B Vendor Consolidation</div><div class="row-dates" style="top: 331px;">4/1/26 → 6/18/26</div><div class="bar-wrap" data-rag="amber" style="left: 843.5px; top: 322px; width: 64.5px;"><div class="bar-hash" style="left: 62.0px; width: 2.5px;"></div><span class="bar-label">Δ +3d</span></div><div class="phase-header" style="top: 354px;"><span class="phase-name">PRODUCTION</span><span class="phase-count">2 projects</span></div><div class="row-label" style="top: 376px;">Convention Booking Portal</div><div class="row-dates" style="top: 389px;">5/1/24 → 12/29/24</div><div class="bar-wrap" data-rag="green" style="left: 264.8px; top: 380px; width: 200.1px;"><span class="bar-label">Δ -3d</span></div><div class="row-label" style="top: 402px;">Player Tracking Upgrade</div><div class="row-dates" style="top: 415px;">5/1/25 → 11/10/25  ·  rb 1</div><div class="bar-wrap" data-rag="amber" style="left: 566.6px; top: 406px; width: 159.6px;"><div class="bar-hash" style="left: 126.5px; width: 33.1px;"><span class="tick" style="left: 16.5px;"></span></div><span class="bar-label">Δ +9d</span></div><div class="phase-header" style="top: 438px;"><span class="phase-name">SCALE</span><span class="phase-count">1 project</span></div><div class="row-label" style="top: 460px;">PMS Regional Rollout</div><div class="row-dates" style="top: 473px;">1/1/25 → 6/6/25</div><div class="bar-wrap" data-rag="green" style="left: 467.3px; top: 464px; width: 129.0px;"><div class="bar-hash" style="left: 124.8px; width: 4.1px;"></div><span class="bar-label">Δ +5d</span></div>
+      <div class="today-line" style="left: 870.8px;"></div>
+    </div>
+  </div>
+</body>
+</html>

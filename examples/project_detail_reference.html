@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Loyalty Program 2.0 — Week Ending 5/4/26</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B1E3B; --panel: #14294B; --panel-2: #0F2547;
+      --border: #1F3A66; --grid: #1A3257; --row-divider: #1F3A66;
+      --text-1: #F1F5F9; --text-2: #CBD5E1; --text-3: #94A3B8; --text-4: #64748B;
+      --c-green: #34D399; --c-amber: #F59E0B; --c-red: #EF4444; --c-gray: #9CA3AF;
+      --today: #FACC15;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0f1a; font-family: var(--font-body); color: var(--text-1);
+            padding: 32px; display: flex; justify-content: center; }
+    .page { width: 1000px; height: 750px; background: var(--bg); position: relative;
+             overflow: hidden; padding: 12px;
+             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+
+    /* HEADER */
+    .header {
+      height: 50px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .header .name { font-size: 22px; font-weight: 700; color: var(--text-1); letter-spacing: 0.2px; }
+    .header .tag {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      color: var(--text-3); background: var(--panel-2);
+      padding: 3px 8px; border-radius: 3px; letter-spacing: 0.5px;
+    }
+    .header .week {
+      margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+    }
+
+    /* SUMMARY TABLE */
+    .detail {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+      table-layout: fixed;
+    }
+    .detail td {
+      vertical-align: top;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--text-1);
+      border-bottom: 1px solid var(--row-divider);
+    }
+    .detail td.lbl {
+      font-family: var(--font-body);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-3);
+      letter-spacing: 1px;
+      background: var(--panel);
+      width: 130px;
+      vertical-align: middle;
+    }
+    .detail td.lbl-tall {
+      vertical-align: top;
+      padding-top: 9px;
+    }
+    .detail tr:last-child td { border-bottom: none; }
+
+    /* Bullet lists in cells */
+    .detail ul { list-style: none; margin: 0; padding: 0; }
+    .detail li {
+      position: relative;
+      padding-left: 12px;
+      margin-bottom: 4px;
+      font-size: 11.5px;
+      color: var(--text-1);
+    }
+    .detail li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: var(--text-4);
+    }
+    .detail li:last-child { margin-bottom: 0; }
+    .detail li.empty-li { color: var(--text-4); font-style: italic; }
+    .detail li.empty-li::before { content: ''; }
+    .detail s { color: var(--text-4); text-decoration: line-through; }
+
+    /* Inline status tags inside bullet items */
+    .status-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 2px;
+      letter-spacing: 0.5px;
+      vertical-align: 1px;
+    }
+    .status-tag[data-status="blocked"] { background: var(--c-red); color: white; }
+    .status-tag[data-status="at-risk"] { background: var(--c-amber); color: var(--bg); }
+
+    .muted { color: var(--text-4); font-family: var(--font-mono); font-size: 10px; }
+
+    /* PROJECT STATUS row — 4 colored buttons */
+    .status-row { display: flex; gap: 8px; align-items: center; }
+    .status-btn {
+      flex: 0 0 auto;
+      padding: 5px 14px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: white;
+    }
+    .status-btn[data-rag="green"] { background: var(--c-green); color: var(--bg); }
+    .status-btn[data-rag="amber"] { background: var(--c-amber); color: var(--bg); }
+    .status-btn[data-rag="red"]   { background: var(--c-red); color: white; }
+    .status-btn[data-rag="gray"]  { background: var(--c-gray); color: var(--bg); }
+
+    /* DEPENDENCIES row — per-dept health pills. Borrows colors from
+       the lifecycle board's deps coloring but applies them per-dept. */
+    .deps-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .dep-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.4px;
+    }
+    .dep-pill[data-rag="green"] { background: rgba(52, 211, 153, 0.18); color: var(--c-green); }
+    .dep-pill[data-rag="amber"] { background: rgba(245, 158, 11, 0.18); color: var(--c-amber); }
+    .dep-pill[data-rag="red"]   { background: rgba(239, 68, 68, 0.22);  color: var(--c-red); }
+    .dep-pill[data-rag="gray"]  { background: rgba(156, 163, 175, 0.15); color: var(--text-3); }
+
+    /* MINI-GANTT */
+    .gantt {
+      position: relative;
+      width: 760px;
+      height: 38px;
+      padding-top: 4px;
+    }
+    .gantt-bar {
+      position: absolute;
+      height: 16px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    .gantt-bar[data-rag="green"] { background-color: var(--c-green); }
+    .gantt-bar[data-rag="amber"] { background-color: var(--c-amber); }
+    .gantt-bar[data-rag="red"]   { background-color: var(--c-red); }
+    .gantt-bar[data-rag="gray"]  { background-color: var(--c-gray); }
+    .gantt-hash {
+      position: absolute; top: 0; bottom: 0;
+      background-image: repeating-linear-gradient(
+        -45deg, transparent 0, transparent 4px,
+        rgba(11, 30, 59, 0.55) 4px, rgba(11, 30, 59, 0.55) 8px);
+    }
+    .tick {
+      position: absolute; top: 2px; bottom: 2px; width: 2px;
+      background: var(--bg); border-radius: 1px;
+    }
+    .gantt-today {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--today);
+      z-index: 2;
+    }
+    /* TODAY indicator is the yellow vertical line itself.
+       No text label here — slide header already shows the week-ending date
+       so context is unambiguous, and a pseudo-label crowds the bar. */
+    .gantt-marker {
+      position: absolute;
+      top: 24px;
+      width: 1px;
+      height: 6px;
+      background: var(--text-4);
+    }
+    .gantt-marker-label {
+      position: absolute;
+      top: 7px;
+      left: 0;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    .gantt-marker[data-marker="forecast"] .gantt-marker-label {
+      transform: translateX(-100%);
+    }
+
+    /* footer */
+    .footer {
+      position: absolute;
+      bottom: 4px; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-4);
+    }
+  </style>
+</head>
+<body>
+<!--
+  PER-PROJECT DETAIL SLIDE v1 — AUTOPOPULATION TEMPLATE
+
+  Section structure mirrors the org's reference template:
+    - Header: project name + property/phase tags + week ending
+    - Summary table with section labels in left rail (130px wide)
+    - PROJECT BENEFICIARY | STAKEHOLDER(S) split row
+    - PROJECT LEADERSHIP, OBJECTIVE: full-width content rows
+    - PROJECT STATUS: 4 colored RAG buttons (manager-set per dimension)
+    - TIMELINE: mini-Gantt with the same hash + ticks logic as the timeline view
+    - ACCOMPLISHMENTS THIS PERIOD: milestones where actual ∈ (TODAY-7, TODAY]
+    - ACTIVITIES NEXT PERIOD: non-complete milestones with forecast ∈ (TODAY, TODAY+14]
+    - KEY MILESTONES: non-complete milestones with forecast ∈ (TODAY, TODAY+90], sorted by forecast
+    - BLOCKERS: pulled from BLOCKERS section verbatim
+
+  Strikethrough format: "(DEPT — <s>target</s> → forecast/actual) name [BLOCKED|AT RISK]"
+  When target == forecast/actual (no slip), strikethrough is omitted.
+
+  Skill responsibilities (Python):
+    1. For each project sheet, generate one slide using this template
+    2. Compute beneficiary/leadership/stakeholder lists from STAKEHOLDERS
+       (beneficiary = engagement=accountable AND group=Leadership;
+        leadership = group=Leadership;
+        stakeholders = group≠Leadership)
+    3. Compute mini-Gantt geometry from start, original_target, forecast, rebaselines
+    4. Filter milestones into the three time-window buckets (last 7d, next 14d, next 90d)
+    5. Render each filtered list with the strikethrough format above
+-->
+  <div class="page">
+    <div class="header">
+      <div class="name">Loyalty Program 2.0</div>
+      <div class="tag">PORT</div>
+      <div class="tag">POC</div>
+      <div class="tag" style="background: var(--c-red); color: white">RAG RED</div>
+      <div class="week">Week Ending 5/4/26</div>
+    </div>
+
+    <table class="detail">
+      <colgroup>
+        <col style="width: 130px">
+        <col style="width: 230px">
+        <col style="width: 130px">
+        <col style="width: 480px">
+      </colgroup>
+
+      <tr>
+        <td class="lbl">PROJECT BENEFICIARY</td>
+        <td>C. Bellamy</td>
+        <td class="lbl">STAKEHOLDER(S)</td>
+        <td>D. Reyes (Director of Player Development), S. Greenberg (Compliance Officer), Vendor (Agilysys) (Platform support)</td>
+      </tr>
+
+      <tr>
+        <td class="lbl">PROJECT LEADERSHIP</td>
+        <td colspan="3">C. Bellamy (VP of Marketing), M. Sutton (CIO)</td>
+      </tr>
+
+      <tr>
+        <td class="lbl">OBJECTIVE</td>
+        <td colspan="3">Replace the legacy loyalty platform with Agilysys and integrate wagering tier rules to enable real-time tier progression across gaming and non-gaming spend.</td>
+      </tr>
+
+      <tr>
+        <td class="lbl">PROJECT STATUS</td>
+        <td colspan="3">
+          <div class="status-row">
+            <span class="status-btn" data-rag="green">SCOPE</span>
+            <span class="status-btn" data-rag="red">SCHEDULE</span>
+            <span class="status-btn" data-rag="amber">RESOURCES</span>
+            <span class="status-btn" data-rag="green">BUDGET</span>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="lbl">TIMELINE</td>
+        <td colspan="3">
+          <div class="gantt">
+            <div class="gantt-bar" data-rag="red"
+                 style="left: 46.5px; width: 627.1px;">
+              <div class="gantt-hash" style="left: 174.2px; width: 452.9px;">
+                <span class="tick" style="left: 113.2px;"></span><span class="tick" style="left: 226.5px;"></span><span class="tick" style="left: 339.7px;"></span>
+              </div>
+            </div>
+            <div class="gantt-today" style="left: 615.5px;"></div>
+            <div class="gantt-marker" style="left: 46.5px;" data-marker="start"><span class="gantt-marker-label">Start 9/1/25</span></div><div class="gantt-marker" style="left: 220.6px;" data-marker="orig"><span class="gantt-marker-label">Orig 11/15/25</span></div><div class="gantt-marker" style="left: 499.4px;" data-marker="target"><span class="gantt-marker-label">Target 3/15/26</span></div><div class="gantt-marker" style="left: 673.5px;" data-marker="forecast"><span class="gantt-marker-label">Forecast 5/29/26</span></div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="lbl">DEPENDENCIES</td>
+        <td colspan="3">
+          <div class="deps-row"><span class="dep-pill" data-rag="red">COMP</span><span class="dep-pill" data-rag="green">IT</span><span class="dep-pill" data-rag="gray">GAMING</span><span class="dep-pill" data-rag="green">MKT</span><span class="dep-pill" data-rag="gray">FIN</span><span class="dep-pill" data-rag="gray">LEGAL</span><span class="dep-pill" data-rag="gray">OPS</span><span class="dep-pill" data-rag="gray">F&B</span><span class="dep-pill" data-rag="gray">FAC</span></div>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="lbl lbl-tall">ACCOMPLISHMENTS<br>THIS PERIOD</td>
+        <td colspan="3">
+          <ul><li>(VEND — <s>4/15/26</s> → 4/30/26) Tier rules pilot — phase 1</li><li>(MKT — <s>4/28/26</s> → 5/2/26) Pilot user feedback session</li><li>(IT — <s>4/30/26</s> → 5/4/26) Tech architecture sign-off</li></ul>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="lbl lbl-tall">ACTIVITIES<br>NEXT PERIOD</td>
+        <td colspan="3">
+          <ul><li>(VEND — 5/8/26) Vendor production env provisioned</li><li>(COMP — <s>5/1/26</s> → 5/12/26) GCB regulator review <span class="status-tag" data-status="at-risk">AT RISK</span></li></ul>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="lbl lbl-tall">KEY<br>MILESTONES</td>
+        <td colspan="3">
+          <ul><li>(VEND — 5/8/26) Vendor production env provisioned</li><li>(COMP — <s>5/1/26</s> → 5/12/26) GCB regulator review <span class="status-tag" data-status="at-risk">AT RISK</span></li><li>(COMP — <s>2/28/26</s> → 5/29/26) Compliance sign-off <span class="status-tag" data-status="blocked">BLOCKED</span></li><li>(VEND — <s>4/1/26</s> → 6/15/26) Tier rules integration <span class="status-tag" data-status="blocked">BLOCKED</span></li><li>(IT — <s>5/1/26</s> → 7/30/26) Production cutover</li></ul>
+        </td>
+      </tr>
+
+      <tr>
+        <td class="lbl">BLOCKERS</td>
+        <td colspan="3">
+          <ul><li>Compliance schema sign-off pending review of new wagering tier rules <span class="muted">(COMP — expected 5/29/26)</span></li></ul>
+        </td>
+      </tr>
+    </table>
+
+    <div class="footer">
+      <span>Confidential</span>
+      <span>Loyalty Program 2.0 · 5/4/26</span>
+    </div>
+  </div>
+</body>
+</html>
